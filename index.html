@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Cipher App</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="container" id="auth">
+    <h2>Login</h2>
+    <label for="loginUser">Username</label>
+    <input type="text" id="loginUser" placeholder="Username" aria-describedby="loginUserDesc">
+    <label for="loginPass">Password</label>
+    <input type="password" id="loginPass" placeholder="Password" aria-describedby="loginPassDesc">
+    <button onclick="login()">Login</button>
+    <p>Don't have an account? <a href="#" onclick="showRegister()">Register</a></p>
+  </div>
+
+  <div class="container hidden" id="register">
+    <h2>Register</h2>
+    <label for="regUser">Username</label>
+    <input type="text" id="regUser" placeholder="Username (≥6 chars)" aria-describedby="regUserDesc">
+    <label for="regPass">Password</label>
+    <input type="password" id="regPass" placeholder="Password (≥8 chars, mix)" aria-describedby="regPassDesc">
+    <button onclick="register()">Register</button>
+    <p>Already have an account? <a href="#" onclick="showLogin()">Login</a></p>
+  </div>
+
+  <div class="container hidden" id="cipherMenu">
+    <h2>Cipher Menu</h2>
+    <button onclick="logout()" style="float: right; background: #dc3545;" aria-label="Logout">Logout</button>
+    <br><br>
+    <label for="cipherText">Text to Cipher</label>
+    <textarea id="cipherText" rows="4" placeholder="Enter text" aria-describedby="cipherTextDesc"></textarea>
+    <label for="cipherType">Cipher Type</label>
+    <select id="cipherType" aria-describedby="cipherTypeDesc">
+      <option value="atbash">Atbash</option>
+      <option value="caesar">Caesar</option>
+      <option value="vigenere">Vigenère</option>
+    </select>
+    <label for="extra">Extra Parameter</label>
+    <input type="text" id="extra" placeholder="Shift (Caesar) / Key (Vigenère)" aria-describedby="extraDesc">
+    <label for="mode">Mode</label>
+    <select id="mode" aria-describedby="modeDesc">
+      <option value="encrypt">Encrypt</option>
+      <option value="decrypt">Decrypt</option>
+    </select>
+    <button onclick="runCipher()" aria-label="Run Cipher">Run</button>
+    <h3>Result:</h3>
+    <p id="result" aria-live="polite"></p>
+    <div id="loading" class="hidden">Processing...</div>
+  </div>
+
+<script>
+function showRegister() {
+  document.getElementById("auth").classList.add("hidden");
+  document.getElementById("register").classList.remove("hidden");
+}
+function showLogin() {
+  document.getElementById("register").classList.add("hidden");
+  document.getElementById("auth").classList.remove("hidden");
+}
+function register() {
+  fetch("/register", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({username: document.getElementById("regUser").value,
+                          password: document.getElementById("regPass").value})
+  }).then(r=>r.json()).then(d=>alert(d.message));
+}
+function login() {
+  fetch("/login", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({username: document.getElementById("loginUser").value,
+                          password: document.getElementById("loginPass").value})
+  }).then(r=>r.json()).then(d=>{
+    alert(d.message);
+    if(d.success){
+      document.getElementById("auth").classList.add("hidden");
+      document.getElementById("cipherMenu").classList.remove("hidden");
+    }
+  });
+}
+function runCipher() {
+  document.getElementById("loading").classList.remove("hidden");
+  fetch("/cipher", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({
+      text: document.getElementById("cipherText").value,
+      cipher: document.getElementById("cipherType").value,
+      mode: document.getElementById("mode").value,
+      extra: document.getElementById("extra").value
+    })
+  }).then(r=>r.json()).then(d=>{
+    document.getElementById("loading").classList.add("hidden");
+    if(d.success) document.getElementById("result").innerText = d.result;
+    else alert(d.message);
+  });
+}
+function logout() {
+  fetch("/logout", {
+    method: "POST"
+  }).then(r=>r.json()).then(d=>{
+    alert(d.message);
+    if(d.success){
+      document.getElementById("cipherMenu").classList.add("hidden");
+      document.getElementById("auth").classList.remove("hidden");
+    }
+  });
+}
+</script>
+</body>
+</html>
